@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { FlatList, View, Text } from 'react-native';
-import { Tile } from 'react-native-elements';
+import { Tile } from '@rneui/themed';
 import { connect } from 'react-redux';
 import { baseUrl } from '../shared/baseUrl';
 import { Loading } from './LoadingComponent';
@@ -14,15 +14,11 @@ const mapStateToProps = state => {
 
 class Menu extends Component {
 
-    static navigationOptions = {
-        title: 'Menu'
-    };
-
     render() {
-        
+
         const renderMenuItem = ({item, index}) => {
             return (
-                <Animatable.View animation="fadeInRightBig" duration={2000}>  
+                <Animatable.View animation="fadeInRightBig" duration={2000}>
                     <Tile
                         key={index}
                         title={item.name}
@@ -44,14 +40,14 @@ class Menu extends Component {
         }
         else if (this.props.dishes.errMess) {
             return(
-                <View>            
+                <View>
                     <Text>{this.props.dishes.errMess}</Text>
-                </View>            
+                </View>
             );
         }
         else {
             return (
-                <FlatList 
+                <FlatList
                     data={this.props.dishes.dishes}
                     renderItem={renderMenuItem}
                     keyExtractor={item => item.id.toString()}

@@ -1,9 +1,13 @@
 import React, { Component } from 'react';
 import { View, StyleSheet, Text, ScrollView, Image } from 'react-native';
-import { Input, CheckBox, Button, Icon } from 'react-native-elements';
-import { SecureStore, Camera, Permissions, ImagePicker, Asset, ImageManipulator } from 'expo';
-import { createBottomTabNavigator } from 'react-navigation';
+import { Input, CheckBox, Button, Icon } from '@rneui/themed';
+import * as SecureStore from 'expo-secure-store';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { baseUrl } from '../shared/baseUrl';
+
+const Tab = createBottomTabNavigator();
 
 class LoginTab extends Component {
 
@@ -27,19 +31,8 @@ class LoginTab extends Component {
                     this.setState({remember: true})
                 }
             })
+            .catch((error) => console.log('Could not load user info', error));
     }
-
-    static navigationOptions = {
-        title: 'Login',
-        tabBarIcon: ({ tintColor }) => (
-            <Icon
-              name='sign-in'
-              type='font-awesome'            
-              size={24}
-              iconStyle={{ color: tintColor }}
-            />
-          ) 
-    };
 
     handleLogin() {
         if (this.state.remember)
@@ -84,7 +77,7 @@ class LoginTab extends Component {
                         icon={
                             <Icon
                                 name='sign-in'
-                                type='font-awesome'            
+                                type='font-awesome'
                                 size={24}
                                 color= 'white'
                             />
@@ -98,11 +91,11 @@ class LoginTab extends Component {
                     <Button
                         onPress={() => this.props.navigation.navigate('Register')}
                         title="Register"
-                        clear
+                        type="clear"
                         icon={
                             <Icon
                                 name='user-plus'
-                                type='font-awesome'            
+                                type='font-awesome'
                                 size={24}
                                 color= 'blue'
                             />
@@ -135,61 +128,49 @@ class RegisterTab extends Component {
     }
 
     getImageFromCamera = async () => {
-        const cameraPermission = await Permissions.askAsync(Permissions.CAMERA);
-        const cameraRollPermission = await Permissions.askAsync(Permissions.CAMERA_ROLL);
+        const cameraPermission = await ImagePicker.requestCameraPermissionsAsync();
+        const cameraRollPermission = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (cameraPermission.status === 'granted' && cameraRollPermission.status === 'granted') {
             let capturedImage = await ImagePicker.launchCameraAsync({
                 allowsEditing: true,
                 aspect: [4, 3],
             });
-            if (!capturedImage.cancelled) {
+            if (!capturedImage.canceled) {
                 console.log(capturedImage);
-                this.processImage(capturedImage.uri);
+                this.processImage(capturedImage.assets[0].uri);
             }
         }
     }
 
     getImageFromGallery = async () => {
-        const cameraRollPermission = await Permissions.askAsync(Permissions.CAMERA_ROLL);
-    
+        const cameraRollPermission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
          if (cameraRollPermission.status === 'granted') {
           const libraryImage = await ImagePicker.launchImageLibraryAsync({
             allowsEditing: true,
             aspect: [4, 3],
-            mediaTypes: 'Images',
+            mediaTypes: ['images'],
           });
-    
-           if (!libraryImage.cancelled) {
-            this.processImage(libraryImage.uri);
+
+           if (!libraryImage.canceled) {
+            this.processImage(libraryImage.assets[0].uri);
           }
         }
       }
 
     processImage = async (imageUri) => {
-        let processedImage = await ImageManipulator.mamanipulateAsyncnipulate(
-            imageUri, 
+        let processedImage = await ImageManipulator.manipulateAsync(
+            imageUri,
             [
                 {resize: {width: 400}}
             ],
-            {format: 'png'}
+            {format: ImageManipulator.SaveFormat.PNG}
         );
         console.log(processedImage);
         this.setState({imageUrl: processedImage.uri });
 
     }
-    
-    static navigationOptions = {
-        title: 'Register',
-        tabBarIcon: ({ tintColor, focused }) => (
-            <Icon
-              name='user-plus'
-              type='font-awesome'            
-              size={24}
-              iconStyle={{ color: tintColor }}
-            />
-          ) 
-    };
 
     handleRegister() {
         if (this.state.remember)
@@ -202,10 +183,10 @@ class RegisterTab extends Component {
             <ScrollView>
             <View style={styles.container}>
                 <View style={styles.imageContainer}>
-                    <Image 
-                        source={{uri: this.state.imageUrl}} 
+                    <Image
+                        source={{uri: this.state.imageUrl}}
                         loadingIndicatorSource={require('./images/logo.png')}
-                        style={styles.image} 
+                        style={styles.image}
                         />
                     <Button
                         title="Camera"
@@ -236,7 +217,7 @@ class RegisterTab extends Component {
                 <Input
                     placeholder="First Name"
                     leftIcon={{ type: 'font-awesome', name: 'user-o' }}
-                    onChangeText={(lastname) => this.setState({firstname})}
+                    onChangeText={(firstname) => this.setState({firstname})}
                     value={this.state.firstname}
                     containerStyle={styles.formInput}
                     />
@@ -267,7 +248,7 @@ class RegisterTab extends Component {
                         icon={
                             <Icon
                                 name='user-plus'
-                                type='font-awesome'            
+                                type='font-awesome'
                                 size={24}
                                 color= 'white'
                             />
@@ -311,16 +292,27 @@ const styles = StyleSheet.create({
     }
 });
 
-const Login = createBottomTabNavigator({
-    Login: LoginTab,
-    Register: RegisterTab
-}, {
-    tabBarOptions: {
-        activeBackgroundColor: '#9575CD',
-        inactiveBackgroundColor: '#D1C4E9',
-        activeTintColor: '#ffffff',
-        inactiveTintColor: 'gray'
-    }
-});
+const Login = () => (
+    <Tab.Navigator
+        screenOptions={({ route }) => ({
+            headerShown: false,
+            tabBarActiveBackgroundColor: '#9575CD',
+            tabBarInactiveBackgroundColor: '#D1C4E9',
+            tabBarActiveTintColor: '#ffffff',
+            tabBarInactiveTintColor: 'gray',
+            tabBarIcon: ({ color }) => (
+                <Icon
+                    name={route.name === 'Login' ? 'sign-in' : 'user-plus'}
+                    type='font-awesome'
+                    size={24}
+                    color={color}
+                />
+            )
+        })}
+    >
+        <Tab.Screen name="Login" component={LoginTab} />
+        <Tab.Screen name="Register" component={RegisterTab} />
+    </Tab.Navigator>
+);
 
 export default Login;

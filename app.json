@@ -2,8 +2,6 @@
   "expo": {
     "name": "Confusion Restaurant App",
     "slug": "Confusion",
-    "privacy": "public",
-    "sdkVersion": "33.0.0",
     "platforms": [
       "ios",
       "android",
@@ -24,10 +22,18 @@
     },
     "android": {
       "package": "net.food.confusion.confusion"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app needs access to your photos to set a profile picture.",
+          "cameraPermission": "The app needs access to your camera to take a profile picture."
+        }
+      ],
+      "expo-calendar",
+      "expo-notifications"
+    ]
   }
 }
-
-
-
-

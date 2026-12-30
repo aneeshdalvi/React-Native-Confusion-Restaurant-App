@@ -1,5 +1,5 @@
-import {createStore, combineReducers, applyMiddleware} from 'redux';
-import thunk from 'redux-thunk';
+import {createStore, applyMiddleware} from 'redux';
+import { thunk } from 'redux-thunk';
 import logger from 'redux-logger';
 import { dishes } from './dishes';
 import { comments } from './comments';
@@ -7,7 +7,11 @@ import { promotions } from './promotions';
 import { leaders } from './leaders';
 import { favorites } from './favorites';
 import { persistStore, persistCombineReducers } from 'redux-persist';
-import storage from 'redux-persist/es/storage';
+import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import webStorage from 'redux-persist/lib/storage';
+
+const storage = Platform.OS === 'web' ? webStorage : AsyncStorage;
 
 export const ConfigureStore = () => {
 

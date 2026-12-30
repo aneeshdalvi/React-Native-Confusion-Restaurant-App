@@ -1,10 +1,10 @@
 import React, { Component } from 'react';
-import { FlatList, View, Text, Alert } from 'react-native';
-import { ListItem } from 'react-native-elements';
+import { FlatList, View, Text } from 'react-native';
+import { ListItem, Avatar, Button } from '@rneui/themed';
 import { connect } from 'react-redux';
 import { Loading } from './LoadingComponent';
 import { baseUrl } from '../shared/baseUrl';
-import Swipeout from 'react-native-swipeout';
+import { showAlert } from '../shared/alert';
 import { deleteFavorite } from '../redux/ActionCreators';
 import * as Animatable from 'react-native-animatable';
 
@@ -22,53 +22,53 @@ const mapDispatchToProps = dispatch => ({
 
 class Favorites extends Component {
 
-    static navigationOptions = {
-        title: 'My Favorites'
-    };
-
     render() {
 
         const { navigate } = this.props.navigation;
 
         const renderMenuItem = ({item, index}) => {
 
-            const rightButton = [
-                {
-                    text: 'Delete', 
-                    type: 'delete',
-                    onPress: () => {
-                        Alert.alert(
-                            'Delete Favorite?',
-                            'Are you sure you wish to delete the favorite dish ' + item.name + '?',
-                            [
-                                { 
-                                    text: 'Cancel', 
-                                    onPress: () => console.log(item.name + 'Not Deleted'),
-                                    style: ' cancel'
-                                },
-                                {
-                                    text: 'OK',
-                                    onPress: () => this.props.deleteFavorite(item.id)
-                                }
-                            ],
-                            { cancelable: false }
-                        );      
-                    }
-                }
-            ];
+            const confirmDelete = () => {
+                showAlert(
+                    'Delete Favorite?',
+                    'Are you sure you wish to delete the favorite dish ' + item.name + '?',
+                    [
+                        {
+                            text: 'Cancel',
+                            onPress: () => console.log(item.name + 'Not Deleted'),
+                            style: ' cancel'
+                        },
+                        {
+                            text: 'OK',
+                            onPress: () => this.props.deleteFavorite(item.id)
+                        }
+                    ],
+                    { cancelable: false }
+                );
+            };
 
             return (
-                <Animatable.View animation="fadeInRightBig" duration={2000}> 
-                    <Swipeout right={rightButton} autoClose={true}>
-                        <ListItem
-                            key={index}
-                            title={item.name}
-                            subtitle={item.description}
-                            hideChevron={true}
-                            onPress={() => navigate('Dishdetail', { dishId: item.id })}
-                            leftAvatar={{ source: {uri: baseUrl + item.image}}}
+                <Animatable.View animation="fadeInRightBig" duration={2000}>
+                    <ListItem.Swipeable
+                        key={index}
+                        onPress={() => navigate('Dishdetail', { dishId: item.id })}
+                        rightContent={(reset) => (
+                            <Button
+                                title="Delete"
+                                buttonStyle={{ minHeight: '100%', backgroundColor: 'red' }}
+                                onPress={() => {
+                                    reset();
+                                    confirmDelete();
+                                }}
                             />
-                    </Swipeout>
+                        )}
+                    >
+                        <Avatar source={{ uri: baseUrl + item.image }} />
+                        <ListItem.Content>
+                            <ListItem.Title>{item.name}</ListItem.Title>
+                            <ListItem.Subtitle>{item.description}</ListItem.Subtitle>
+                        </ListItem.Content>
+                    </ListItem.Swipeable>
                 </Animatable.View>
             );
         };
@@ -80,14 +80,14 @@ class Favorites extends Component {
         }
         else if (this.props.dishes.errMess) {
             return(
-                <View>            
+                <View>
                     <Text>{this.props.dishes.errMess}</Text>
-                </View>            
+                </View>
             );
         }
         else {
             return (
-                <FlatList 
+                <FlatList
                     data={this.props.dishes.dishes.filter(dish => this.props.favorites.some(el => el === dish.id))}
                     renderItem={renderMenuItem}
                     keyExtractor={item => item.id.toString()}
