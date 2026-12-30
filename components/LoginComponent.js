@@ -42,7 +42,6 @@ class LoginTab extends Component {
     };
 
     handleLogin() {
-        console.log(JSON.stringify(this.state));
         if (this.state.remember)
             SecureStore.setItemAsync('userinfo', JSON.stringify({username: this.state.username, password: this.state.password}))
                 .catch((error) => console.log('Could not save user info', error));
@@ -67,6 +66,9 @@ class LoginTab extends Component {
                     leftIcon={{ type: 'font-awesome', name: 'key' }}
                     onChangeText={(password) => this.setState({password})}
                     value={this.state.password}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     containerStyle={styles.formInput}
                     />
                 <CheckBox title="Remember Me"
@@ -190,7 +192,6 @@ class RegisterTab extends Component {
     };
 
     handleRegister() {
-        console.log(JSON.stringify(this.state));
         if (this.state.remember)
             SecureStore.setItemAsync('userinfo', JSON.stringify({username: this.state.username, password: this.state.password}))
                 .catch((error) => console.log('Could not save user info', error));
@@ -227,6 +228,9 @@ class RegisterTab extends Component {
                     leftIcon={{ type: 'font-awesome', name: 'key' }}
                     onChangeText={(password) => this.setState({password})}
                     value={this.state.password}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     containerStyle={styles.formInput}
                     />
                 <Input

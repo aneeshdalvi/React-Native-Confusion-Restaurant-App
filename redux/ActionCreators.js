@@ -1,5 +1,6 @@
 import * as ActionTypes from './ActionTypes';
 import { baseUrl } from '../shared/baseUrl';
+import { validateComments, validateDishes, validatePromotions, validateLeaders } from '../shared/validate';
 
 export const addComment = comment => ({
     type: ActionTypes.ADD_COMMENT,
@@ -36,7 +37,7 @@ export const fetchComments = () => (dispatch) => {
             throw errmess;
       })
     .then(response => response.json())
-    .then(comments => dispatch(addComments(comments)))
+    .then(comments => dispatch(addComments(validateComments(comments))))
     .catch(error => dispatch(commentsFailed(error.message)));
 };
 
@@ -69,7 +70,7 @@ export const fetchDishes = () => (dispatch) => {
             throw errmess;
       })
     .then(response => response.json())
-    .then(dishes => dispatch(addDishes(dishes)))
+    .then(dishes => dispatch(addDishes(validateDishes(dishes))))
     .catch(error => dispatch(dishesFailed(error.message)));
 };
 
@@ -106,7 +107,7 @@ export const fetchPromos = () => (dispatch) => {
             throw errmess;
         })
     .then(response => response.json())
-    .then(promos => dispatch(addPromos(promos)))
+    .then(promos => dispatch(addPromos(validatePromotions(promos))))
     .catch(error => dispatch(promosFailed(error.message)));
 };
 
@@ -143,7 +144,7 @@ export const fetchLeaders = () => (dispatch) => {
             throw errmess;
         })
     .then(response => response.json())
-    .then(leaders => dispatch(addLeaders(leaders)))
+    .then(leaders => dispatch(addLeaders(validateLeaders(leaders))))
     .catch(error => dispatch(leadersFailed(error.message)));
 };
 
