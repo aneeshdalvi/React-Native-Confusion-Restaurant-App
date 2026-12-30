@@ -14,6 +14,8 @@ export const ConfigureStore = () => {
     const config = {
         key: 'root',
         storage,
+        // Server data is refetched on every launch, so only the user's own data is saved.
+        whitelist: ['favorites'],
         debug: true
     }
 
