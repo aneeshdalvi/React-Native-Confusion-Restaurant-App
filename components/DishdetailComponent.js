@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Card, Icon, Input, Rating } from 'react-native-elements';
+import { Card, Icon, Input, Rating } from '@rneui/themed';
 import { Text, View, ScrollView, FlatList, Modal, StyleSheet, Button, Alert, PanResponder, Share } from 'react-native';
 import { connect } from 'react-redux';
 import { baseUrl } from '../shared/baseUrl';
@@ -50,7 +50,7 @@ function RenderDish(props) {
         else
             return false;
     }
-    
+
     const panResponder = PanResponder.create({
         onStartShouldSetPanResponder: (e, gestureState) => {
             return true;
@@ -73,7 +73,7 @@ function RenderDish(props) {
             }else if (recognizeComment(gestureState)){
                 props.onPressAddComment();
             }
-            
+
             return true;
         }
     })
@@ -81,13 +81,13 @@ function RenderDish(props) {
     if (dish != null) {
         return(
             <Animatable.View animation="fadeInDown" duration={2000} delay={1000}
-                ref={this.handleViewRef} 
+                ref={this.handleViewRef}
                 {...panResponder.panHandlers}
             >
-                <Card
-                    featuredTitle={dish.name}
-                    image={{uri: baseUrl + dish.image}}
-                >
+                <Card>
+                    <Card.Image source={{uri: baseUrl + dish.image}}>
+                        <Card.FeaturedTitle>{dish.name}</Card.FeaturedTitle>
+                    </Card.Image>
                     <Text style={{margin: 10}}>
                         {dish.description}
                     </Text>
@@ -115,7 +115,7 @@ function RenderDish(props) {
                             type='font-awesome'
                             color='#51D2A8'
                             style={styles.cardItem}
-                            onPress={() => shareDish(dish.name, dish.description, baseUrl + dish.image)} 
+                            onPress={() => shareDish(dish.name, dish.description, baseUrl + dish.image)}
                         />
                     </View>
                 </Card>
@@ -130,29 +130,30 @@ function RenderDish(props) {
 function RenderComments(props) {
 
     const comments = props.comments;
-            
+
     const renderCommentItem = ({item, index}) => {
-        
+
         return (
             <View key={index} style={{margin: 15, alignItems : 'flex-start'}}>
                 <Text style={{fontSize: 14}}>{item.comment}</Text>
                 <Rating
                     imageSize={15}
                     readonly
-                    count = {item.rating}
+                    startingValue={item.rating}
                     ratingCount={5}
                     style={{ paddingVertical: 10 }}
                 />
-                {/* <Text style={{fontSize: 12}}>{item.rating} Stars</Text> */}
                 <Text style={{fontSize: 12}}>{'-- ' + item.author + ', ' + new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: '2-digit'}).format(new Date(Date.parse(item.date)))} </Text>
             </View>
         );
     };
-    
+
     return (
-        <Animatable.View animation="fadeInUp" duration={2000} delay={1000}> 
-            <Card title='Comments' >
-            <FlatList 
+        <Animatable.View animation="fadeInUp" duration={2000} delay={1000}>
+            <Card>
+            <Card.Title>Comments</Card.Title>
+            <Card.Divider />
+            <FlatList
                 data={comments}
                 renderItem={renderCommentItem}
                 keyExtractor={item => item.id.toString()}
@@ -175,10 +176,6 @@ class Dishdetail extends Component {
         };
     }
 
-    static navigationOptions = {
-        title: 'Dish Details'
-    };
-
     markFavorite(dishId) {
         this.props.postFavorite(dishId);
     }
@@ -195,11 +192,11 @@ class Dishdetail extends Component {
     ratingCompleted = rating => {
         this.setState({ rating });
     };
-    
+
     handleAuthorInput = author => {
         this.setState({ author });
     };
-    
+
     handleCommentInput = comment => {
         this.setState({ comment });
     }
@@ -221,13 +218,12 @@ class Dishdetail extends Component {
     }
 
     render() {
-        const dishId = this.props.navigation.getParam('dishId','');
+        const dishId = this.props.route.params?.dishId ?? '';
         return(
             <ScrollView>
-                {/* some returns true if found in array */}
                 <RenderDish dish={this.props.dishes.dishes[+dishId]}
                     favorite={this.props.favorites.some(el => el === dishId)}
-                    onPress={() => this.markFavorite(dishId)} 
+                    onPress={() => this.markFavorite(dishId)}
                     onPressAddComment={this.toggleModal}
                     />
                 <RenderComments comments={this.props.comments.comments.filter((comment) => comment.dishId === dishId)} />
@@ -235,8 +231,6 @@ class Dishdetail extends Component {
                     animationType={"slide"}
                     transparent={false}
                     visible={this.state.showModal}
-                    // onDismiss={() => this.toggleModal()}
-                    // onRequestClose={() => this.toggleModal()}
                 >
                     <View style={styles.modal}>
                         <Rating
@@ -313,10 +307,10 @@ const styles = StyleSheet.create({
     },
     modalTitle: {
       fontSize: 24,
-      fontWeight: "bold",
-      backgroundColor: "#512DA8",
-      textAlign: "center",
-      color: "white",
+      fontWeight: 'bold',
+      backgroundColor: '#512DA8',
+      textAlign: 'center',
+      color: 'white',
       marginBottom: 20
     },
     modalText: {
@@ -324,4 +318,3 @@ const styles = StyleSheet.create({
       margin: 10
     }
   });
-

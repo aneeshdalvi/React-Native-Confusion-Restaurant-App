@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { Text, View, Animated, Easing  } from 'react-native';
-import { Card } from 'react-native-elements';
+import { Card } from '@rneui/themed';
 import { connect } from 'react-redux';
 import { baseUrl } from '../shared/baseUrl';
 import { Loading } from './LoadingComponent';
@@ -15,9 +15,9 @@ const mapStateToProps = state => {
     }
   }
 
-function RenderItem(props) { 
+function RenderItem(props) {
     const item = props.item;
-    
+
     if (props.isLoading) {
         return(
                 <Loading />
@@ -25,18 +25,19 @@ function RenderItem(props) {
     }
     else if (props.errMess) {
         return(
-            <View> 
+            <View>
                 <Text>{props.errMess}</Text>
             </View>
         );
     }
-    else {        
+    else {
         if (item != null) {
             return(
-                <Card
-                    featuredTitle={item.name}
-                    featuredSubtitle={item.designation}
-                    image={{uri: baseUrl + item.image}}>
+                <Card>
+                    <Card.Image source={{uri: baseUrl + item.image}}>
+                        <Card.FeaturedTitle>{item.name}</Card.FeaturedTitle>
+                        {item.designation ? <Card.FeaturedSubtitle>{item.designation}</Card.FeaturedSubtitle> : null}
+                    </Card.Image>
                     <Text
                         style={{margin: 10}}>
                         {item.description}</Text>
@@ -53,12 +54,8 @@ class Home extends Component {
 
     constructor(props) {
         super(props);
-        this.animatedValue = new Animated.Value(0);        
+        this.animatedValue = new Animated.Value(0);
     }
-
-    static navigationOptions = {
-        title: 'Home',
-    };
 
     componentDidMount () {
         this.animate()
@@ -71,7 +68,8 @@ class Home extends Component {
           {
             toValue: 8,
             duration: 8000,
-            easing: Easing.linear
+            easing: Easing.linear,
+            useNativeDriver: false
           }
         ).start(() => this.animate())
     }
@@ -90,25 +88,25 @@ class Home extends Component {
             inputRange: [0, 3, 5, 7, 8],
             outputRange: [1200, 600, 0, -600, -1200 ]
         })
-        
+
         return(
             <View style={{flex: 1, flexDirection: 'row', justifyContent: 'center'}}>
                 <Animated.View style={{ width: '100%', transform: [{translateX: xpos1}]}}>
                     <RenderItem item={this.props.dishes.dishes.filter((dish) => dish.featured)[0]}
                         isLoading={this.props.dishes.isLoading}
-                        erreMess={this.props.dishes.erreMess} 
+                        errMess={this.props.dishes.errMess}
                     />
                 </Animated.View>
                 <Animated.View style={{ width: '100%',  transform: [{translateX: xpos2}]}}>
                     <RenderItem item={this.props.promotions.promotions.filter((promo) => promo.featured)[0]}
                         isLoading={this.props.promotions.isLoading}
-                        erreMess={this.props.promotions.erreMess} 
+                        errMess={this.props.promotions.errMess}
                     />
                 </Animated.View>
                 <Animated.View style={{ width: '100%',  transform: [{translateX: xpos3}]}}>
                     <RenderItem item={this.props.leaders.leaders.filter((leader) => leader.featured)[0]}
                         isLoading={this.props.leaders.isLoading}
-                        erreMess={this.props.leaders.erreMess} 
+                        errMess={this.props.leaders.errMess}
                     />
                 </Animated.View>
             </View>
@@ -117,5 +115,3 @@ class Home extends Component {
 }
 
 export default connect(mapStateToProps)(Home);
-
-

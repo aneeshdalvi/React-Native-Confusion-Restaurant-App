@@ -4,15 +4,20 @@ import Dishdetail from './DishdetailComponent';
 import Home from './HomeComponent';
 import About from './AboutComponent';
 import Contact from './ContactComponent';
-import { View, Platform, Text, ScrollView, Image, StyleSheet, NetInfo, ToastAndroid } from 'react-native';
-import { createStackNavigator, createDrawerNavigator, DrawerItems, SafeAreaView } from 'react-navigation';
-import { Icon } from 'react-native-elements';
+import { View, Platform, Text, Image, StyleSheet, ToastAndroid, StatusBar } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import { createDrawerNavigator, DrawerContentScrollView, DrawerItemList } from '@react-navigation/drawer';
+import { Icon } from '@rneui/themed';
 import { connect } from 'react-redux';
+import NetInfo from '@react-native-community/netinfo';
 import { fetchDishes, fetchComments, fetchPromos, fetchLeaders } from '../redux/ActionCreators';
 import Reservation from './ReservationComponent';
 import Favorites from './FavoriteComponent';
 import Login from './LoginComponent';
 
+const Stack = createStackNavigator();
+const Drawer = createDrawerNavigator();
 
 const mapStateToProps = state => {
   return {
@@ -30,273 +35,223 @@ const mapDispatchToProps = dispatch => ({
     fetchLeaders: () => dispatch(fetchLeaders()),
 })
 
-const MenuNavigator = createStackNavigator({
-        Menu: { screen: Menu,
-                navigationOptions: ({ navigation }) => ({
-                headerLeft: <Icon name="menu" size={24} 
-                color= 'white'
-                onPress={ () => navigation.toggleDrawer() } />          
-                })  
-              },
-        Dishdetail: { screen: Dishdetail }
+const stackScreenOptions = {
+    headerStyle: {
+        backgroundColor: "#512DA8"
     },
-    {
-        initialRouteName: 'Menu',
-        navigationOptions: {
-            headerStyle: {
-                backgroundColor: "#512DA8"
-            },
-            headerTintColor: '#fff',
-            headerTitleStyle: {
-                color: "#fff"            
-            }
-        }
+    headerTintColor: '#fff',
+    headerTitleStyle: {
+        color: "#fff"
     }
+};
+
+const menuHeaderLeft = (navigation) => (
+    <Icon name="menu" size={24}
+        color='white'
+        onPress={ () => navigation.toggleDrawer() } />
 );
 
+const MenuNavigator = () => (
+    <Stack.Navigator initialRouteName="Menu" screenOptions={stackScreenOptions}>
+        <Stack.Screen
+            name="Menu"
+            component={Menu}
+            options={({ navigation }) => ({
+                title: 'Menu',
+                headerLeft: () => menuHeaderLeft(navigation)
+            })}
+        />
+        <Stack.Screen
+            name="Dishdetail"
+            component={Dishdetail}
+            options={{ title: 'Dish Details' }}
+        />
+    </Stack.Navigator>
+);
 
 const CustomDrawerContentComponent = (props) => (
-  <ScrollView>
-    <SafeAreaView style={styles.container} forceInset={{ top: 'always', horizontal: 'never' }}>
-      <View style={styles.drawerHeader}>
-        <View style={{flex:1}}>
+  <DrawerContentScrollView {...props}>
+    <View style={styles.drawerHeader}>
+      <View style={{flex:1}}>
         <Image source={require('./images/logo.png')} style={styles.drawerImage} />
-        </View>
-        <View style={{flex: 2}}>
-          <Text style={styles.drawerHeaderText}>Ristorante Con Fusion</Text>
-        </View>
       </View>
-      <DrawerItems {...props} />
-    </SafeAreaView>
-  </ScrollView>
+      <View style={{flex: 2}}>
+        <Text style={styles.drawerHeaderText}>Ristorante Con Fusion</Text>
+      </View>
+    </View>
+    <DrawerItemList {...props} />
+  </DrawerContentScrollView>
 );
 
-const ReservationNavigator = createStackNavigator({
-  Reservation: { screen: Reservation }
-}, {
-  navigationOptions: ({ navigation }) => ({
-    headerStyle: {
-        backgroundColor: "#512DA8"
-    },
-    headerTitleStyle: {
-        color: "#fff"            
-    },
-    headerTintColor: "#fff",
-    headerLeft: <Icon name="menu" size={24}
-      iconStyle={{ color: 'white' }} 
-      onPress={ () => navigation.navigate('DrawerToggle') } />    
-  })
-})
+const ReservationNavigator = () => (
+    <Stack.Navigator screenOptions={({ navigation }) => ({
+        ...stackScreenOptions,
+        headerLeft: () => menuHeaderLeft(navigation)
+    })}>
+        <Stack.Screen
+            name="Reservation"
+            component={Reservation}
+            options={{ title: 'Reserve Table' }}
+        />
+    </Stack.Navigator>
+);
 
-const FavoritesNavigator = createStackNavigator({
-  Favorites: { screen: Favorites }
-}, {
-  navigationOptions: ({ navigation }) => ({
-    headerStyle: {
-        backgroundColor: "#512DA8"
-    },
-    headerTitleStyle: {
-        color: "#fff"            
-    },
-    headerTintColor: "#fff",
-    headerLeft: <Icon name="menu" size={24}
-      iconStyle={{ color: 'white' }} 
-      onPress={ () => navigation.navigate('DrawerToggle') } />    
-  })
-})
+const FavoritesNavigator = () => (
+    <Stack.Navigator screenOptions={({ navigation }) => ({
+        ...stackScreenOptions,
+        headerLeft: () => menuHeaderLeft(navigation)
+    })}>
+        <Stack.Screen
+            name="Favorites"
+            component={Favorites}
+            options={{ title: 'My Favorites' }}
+        />
+        <Stack.Screen
+            name="Dishdetail"
+            component={Dishdetail}
+            options={{ title: 'Dish Details' }}
+        />
+    </Stack.Navigator>
+);
 
-const HomeNavigator = createStackNavigator({
-    Home: { screen: Home }
-  }, {
-    navigationOptions: ({ navigation }) => ({
-      headerStyle: {
-          backgroundColor: "#512DA8"
-      },
-      headerTitleStyle: {
-          color: "#fff"            
-      },
-      headerTintColor: "#fff",
-      headerLeft: 
-              <Icon name="menu" size={24}
-                    color= 'white'
-                    onPress={ () => navigation.toggleDrawer() } 
-              />      
-    })
-});
+const HomeNavigator = () => (
+    <Stack.Navigator screenOptions={({ navigation }) => ({
+        ...stackScreenOptions,
+        headerLeft: () => menuHeaderLeft(navigation)
+    })}>
+        <Stack.Screen
+            name="Home"
+            component={Home}
+            options={{ title: 'Home' }}
+        />
+    </Stack.Navigator>
+);
 
-const ContactNavigator = createStackNavigator({
-  Contact: { screen: Contact }
-}, {
-  navigationOptions: ({ navigation }) => ({
-    headerStyle: {
-        backgroundColor: "#512DA8"
-    },
-    headerTitleStyle: {
-        color: "#fff"            
-    },
-    headerTintColor: "#fff",
-    headerLeft: 
-              <Icon name="menu" size={24}
-                    color= 'white'
-                    onPress={ () => navigation.toggleDrawer() } 
-              />   
-  })
-});
+const ContactNavigator = () => (
+    <Stack.Navigator screenOptions={({ navigation }) => ({
+        ...stackScreenOptions,
+        headerLeft: () => menuHeaderLeft(navigation)
+    })}>
+        <Stack.Screen
+            name="Contact"
+            component={Contact}
+            options={{ title: 'Contact Us' }}
+        />
+    </Stack.Navigator>
+);
 
+const AboutNavigator = () => (
+    <Stack.Navigator screenOptions={({ navigation }) => ({
+        ...stackScreenOptions,
+        headerLeft: () => menuHeaderLeft(navigation)
+    })}>
+        <Stack.Screen
+            name="About"
+            component={About}
+            options={{ title: 'About Us' }}
+        />
+    </Stack.Navigator>
+);
 
-const AboutNavigator = createStackNavigator({
-  About: { screen: About }
-}, {
-  navigationOptions: ({ navigation }) => ({
-    headerStyle: {
-        backgroundColor: "#512DA8"
-    },
-    headerTitleStyle: {
-        color: "#fff"            
-    },
-    headerTintColor: "#fff" ,
-    headerLeft: 
-              <Icon name="menu" size={24}
-                    color= 'white'
-                    onPress={ () => navigation.toggleDrawer() } 
-              />  
-  })
-});
-
-const LoginNavigator = createStackNavigator({
-  Login: Login
-}, {
-navigationOptions: ({ navigation }) => ({
-  headerStyle: {
-      backgroundColor: "#512DA8"
-  },
-  headerTitleStyle: {
-      color: "#fff"            
-  },
-  title: 'Login',
-  headerTintColor: "#fff",
-  headerLeft: <Icon name="menu" size={24}
-    iconStyle={{ color: 'white' }} 
-    onPress={ () => navigation.toggleDrawer() } />    
-})
-});
-
-
-const MainNavigator = createDrawerNavigator({
-    Login: 
-    { screen: LoginNavigator,
-      navigationOptions: {
+const LoginNavigator = () => (
+    <Stack.Navigator screenOptions={({ navigation }) => ({
+        ...stackScreenOptions,
         title: 'Login',
-        drawerLabel: 'Login',
-        drawerIcon: ({ tintColor, focused }) => (
-          <Icon
-            name='sign-in'
-            type='font-awesome'            
-            size={24}
-            iconStyle={{ color: tintColor }}
-          />
-        ),
-      }
-    },  
-    Home: 
-      { screen: HomeNavigator,
-        navigationOptions: {
-          title: 'Home',
-          drawerLabel: 'Home',
-          drawerIcon: ({ tintColor, focused }) => (
-            <Icon
-              name='home'
-              type='font-awesome'            
-              size={24}
-              color={tintColor}
-            />
-          )
-        }
-      },
-    Menu: 
-      { screen: MenuNavigator,
-        navigationOptions: {
-          title: 'Menu',
-          drawerLabel: 'Menu',
-          drawerIcon: ({ tintColor, focused }) => (
-            <Icon
-              name='home'
-              type='font-awesome'            
-              size={24}
-              color={tintColor}
-            />
-          )
-        } 
-      },
-    Contact: 
-    {
-      screen: ContactNavigator,
-      navigationOptions: {
-        title: 'Contact Us',
-        drawerLabel: 'Contact Us',
-        drawerIcon: ({ tintColor, focused }) => (
-          <Icon
-            name='home'
-            type='font-awesome'            
-            size={24}
-            color={tintColor}
-          />
-        )
-      }
-   },
-  About: 
-    {
-      screen: AboutNavigator,
-      navigationOptions: {
-        title: 'About Us',
-        drawerLabel: 'About Us',
-        drawerIcon: ({ tintColor, focused }) => (
-          <Icon
-            name='home'
-            type='font-awesome'            
-            size={24}
-            color={tintColor}
-          />
-        )
-      }
-   },
-  Reservation:
-   { 
-     screen: ReservationNavigator,
-     navigationOptions: {
-       title: 'Reserve Table',
-       drawerLabel: 'Reserve Table',
-       drawerIcon: ({ tintColor, focused }) => (
-         <Icon
-           name='cutlery'
-           type='font-awesome'            
-           size={24}
-           iconStyle={{ color: tintColor }}
-         />
-       ),
-     }
-   },
-   Favorites:
-   { screen: FavoritesNavigator,
-     navigationOptions: {
-       title: 'My Favorites',
-       drawerLabel: 'My Favorites',
-       drawerIcon: ({ tintColor, focused }) => (
-         <Icon
-           name='heart'
-           type='font-awesome'            
-           size={24}
-           iconStyle={{ color: tintColor }}
-         />
-       ),
-     }
-   }
-}, {
-  initialRouteName: 'Home',
-  drawerBackgroundColor: '#D1C4E9',
-  contentComponent: CustomDrawerContentComponent
-});
+        headerLeft: () => menuHeaderLeft(navigation)
+    })}>
+        <Stack.Screen
+            name="Login"
+            component={Login}
+            options={{ title: 'Login' }}
+        />
+    </Stack.Navigator>
+);
 
+const drawerIcon = (name, tintColor) => (
+    <Icon
+        name={name}
+        type='font-awesome'
+        size={24}
+        color={tintColor}
+    />
+);
+
+const MainNavigator = () => (
+    <Drawer.Navigator
+        initialRouteName="Home"
+        drawerContent={(props) => <CustomDrawerContentComponent {...props} />}
+        screenOptions={{
+            headerShown: false,
+            drawerStyle: {
+                backgroundColor: '#D1C4E9'
+            }
+        }}
+    >
+        <Drawer.Screen
+            name="Login"
+            component={LoginNavigator}
+            options={{
+                title: 'Login',
+                drawerLabel: 'Login',
+                drawerIcon: ({ color }) => drawerIcon('sign-in', color)
+            }}
+        />
+        <Drawer.Screen
+            name="Home"
+            component={HomeNavigator}
+            options={{
+                title: 'Home',
+                drawerLabel: 'Home',
+                drawerIcon: ({ color }) => drawerIcon('home', color)
+            }}
+        />
+        <Drawer.Screen
+            name="Menu"
+            component={MenuNavigator}
+            options={{
+                title: 'Menu',
+                drawerLabel: 'Menu',
+                drawerIcon: ({ color }) => drawerIcon('home', color)
+            }}
+        />
+        <Drawer.Screen
+            name="Contact"
+            component={ContactNavigator}
+            options={{
+                title: 'Contact Us',
+                drawerLabel: 'Contact Us',
+                drawerIcon: ({ color }) => drawerIcon('home', color)
+            }}
+        />
+        <Drawer.Screen
+            name="About"
+            component={AboutNavigator}
+            options={{
+                title: 'About Us',
+                drawerLabel: 'About Us',
+                drawerIcon: ({ color }) => drawerIcon('home', color)
+            }}
+        />
+        <Drawer.Screen
+            name="Reservation"
+            component={ReservationNavigator}
+            options={{
+                title: 'Reserve Table',
+                drawerLabel: 'Reserve Table',
+                drawerIcon: ({ color }) => drawerIcon('cutlery', color)
+            }}
+        />
+        <Drawer.Screen
+            name="Favorites"
+            component={FavoritesNavigator}
+            options={{
+                title: 'My Favorites',
+                drawerLabel: 'My Favorites',
+                drawerIcon: ({ color }) => drawerIcon('heart', color)
+            }}
+        />
+    </Drawer.Navigator>
+);
 
 class Main extends Component {
 
@@ -306,21 +261,28 @@ class Main extends Component {
     this.props.fetchPromos();
     this.props.fetchLeaders();
 
-    NetInfo.getConnectionInfo()
+    NetInfo.fetch()
         .then((connectionInfo) => {
-            ToastAndroid.show('Initial Network Connectivity Type: '
-                + connectionInfo.type + ', effectiveType: ' + connectionInfo.effectiveType,
-                ToastAndroid.LONG)
+            if (Platform.OS === 'android') {
+                ToastAndroid.show('Initial Network Connectivity Type: '
+                    + connectionInfo.type + ', effectiveType: ' + (connectionInfo.details && connectionInfo.details.cellularGeneration),
+                    ToastAndroid.LONG)
+            }
         });
 
-    NetInfo.addEventListener('connectionChange', this.handleConnectivityChange);
+    this.netInfoUnsubscribe = NetInfo.addEventListener(this.handleConnectivityChange);
   }
 
   componentWillUnmount() {
-    NetInfo.removeEventListener('connectionChange', this.handleConnectivityChange);
+    if (this.netInfoUnsubscribe) {
+        this.netInfoUnsubscribe();
+    }
   }
 
   handleConnectivityChange = (connectionInfo) => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
     switch (connectionInfo.type) {
       case 'none':
         ToastAndroid.show('You are now offline!', ToastAndroid.LONG);
@@ -338,12 +300,15 @@ class Main extends Component {
         break;
     }
   }
-  
+
   render() {
- 
+    const androidStatusBar = Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0;
+
     return (
-        <View style={{flex:1, paddingTop: Platform.OS === 'ios' ? 0 : Expo.Constants.statusBarHeight }}>
-             <MainNavigator />
+        <View style={{flex:1, paddingTop: androidStatusBar }}>
+             <NavigationContainer>
+                <MainNavigator />
+             </NavigationContainer>
         </View>
     );
   }
@@ -358,7 +323,6 @@ const styles = StyleSheet.create({
     height: 140,
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
     flexDirection: 'row'
   },
   drawerHeaderText: {
@@ -372,5 +336,5 @@ const styles = StyleSheet.create({
     height: 60
   }
 });
-  
+
 export default connect(mapStateToProps, mapDispatchToProps)(Main);

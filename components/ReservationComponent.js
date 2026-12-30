@@ -1,10 +1,95 @@
 import React, { Component } from 'react';
-import { Text, View, ScrollView, StyleSheet, Picker, Switch, Button, Modal, Alert } from 'react-native';
-import DatePicker from 'react-native-datepicker'
+import { Text, View, ScrollView, StyleSheet, Switch, Button, Modal, Alert, Platform, Pressable } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Animatable from 'react-native-animatable';
-import { Calendar, Permissions, Notifications } from 'expo';  
+import * as Calendar from 'expo-calendar';
+import * as Notifications from 'expo-notifications';
 
-class Reservation extends Component { 
+Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false
+    })
+});
+
+class ReservationDatePicker extends Component {
+    constructor(props) {
+        super(props);
+        this.state = {
+            showPicker: false,
+            mode: 'date',
+            pendingDate: new Date()
+        };
+    }
+
+    formatDate(date) {
+        const pad = (value) => String(value).padStart(2, '0');
+        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+            + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+    }
+
+    openPicker = () => {
+        const current = this.props.date ? new Date(Date.parse(this.props.date)) : new Date();
+        this.setState({
+            showPicker: true,
+            mode: Platform.OS === 'ios' ? 'datetime' : 'date',
+            pendingDate: Number.isNaN(current.getTime()) ? new Date() : current
+        });
+    }
+
+    handleChange = (event, selectedDate) => {
+        if (event.type === 'dismissed') {
+            this.setState({ showPicker: false, mode: 'date' });
+            return;
+        }
+
+        const nextDate = selectedDate || this.state.pendingDate;
+
+        if (Platform.OS === 'android' && this.state.mode === 'date') {
+            this.setState({ pendingDate: nextDate, mode: 'time', showPicker: true });
+            return;
+        }
+
+        this.setState({ showPicker: Platform.OS === 'ios', pendingDate: nextDate, mode: Platform.OS === 'ios' ? 'datetime' : 'date' });
+        this.props.onDateChange(this.formatDate(nextDate));
+    }
+
+    render() {
+        if (Platform.OS === 'web') {
+            const value = this.props.date ? this.props.date.replace(' ', 'T') : '';
+            return (
+                <input
+                    type="datetime-local"
+                    value={value}
+                    min="2017-01-01T00:00"
+                    onChange={(event) => this.props.onDateChange(event.target.value.replace('T', ' '))}
+                    style={{ flex: 2, marginRight: 20, height: 36 }}
+                />
+            );
+        }
+
+        return (
+            <View style={{flex: 2, marginRight: 20}}>
+                <Pressable onPress={this.openPicker} style={styles.dateInput}>
+                    <Text>{this.props.date || this.props.placeholder}</Text>
+                </Pressable>
+                {this.state.showPicker && (
+                    <DateTimePicker
+                        value={this.state.pendingDate}
+                        mode={this.state.mode}
+                        minimumDate={new Date('2017-01-01')}
+                        onChange={this.handleChange}
+                    />
+                )}
+            </View>
+        );
+    }
+}
+
+class Reservation extends Component {
 
     constructor(props) {
         super(props);
@@ -16,10 +101,6 @@ class Reservation extends Component {
             showModal: false
         }
     }
-
-    static navigationOptions = {
-        title: 'Reserve Table',
-    };
 
     toggleModal() {
         this.setState({showModal: !this.state.showModal});
@@ -40,9 +121,9 @@ class Reservation extends Component {
     }
 
     async obtainNotificationPermission() {
-        let permission = await Permissions.getAsync(Permissions.USER_FACING_NOTIFICATIONS);
+        let permission = await Notifications.getPermissionsAsync();
         if (permission.status !== 'granted') {
-            permission = await Permissions.askAsync(Permissions.USER_FACING_NOTIFICATIONS);
+            permission = await Notifications.requestPermissionsAsync();
             if (permission.status !== 'granted') {
                 Alert.alert('Permission not granted to show notifications');
             }
@@ -53,9 +134,9 @@ class Reservation extends Component {
 
 
     static async obtainCalendarPermission() {
-        let permission = await Permissions.getAsync(Permissions.CALENDAR);
+        let permission = await Calendar.getCalendarPermissions();
         if (permission.status !== 'granted') {
-          permission = await Permissions.askAsync(Permissions.CALENDAR);
+          permission = await Calendar.requestCalendarPermissions();
           if (permission.status !== 'granted') {
             Alert.alert('Permission not granted to access the calendar');
           }
@@ -65,17 +146,15 @@ class Reservation extends Component {
 
     async presentLocalNotification(date) {
         await this.obtainNotificationPermission();
-        Notifications.presentLocalNotificationAsync({
-            title: 'Your Reservation',
-            body: 'Reservation for '+ date + ' requested',
-            ios: {
-                sound: true
-            },
-            android: {
+        await Notifications.scheduleNotificationAsync({
+            content: {
+                title: 'Your Reservation',
+                body: 'Reservation for '+ date + ' requested',
                 sound: true,
-                vibrate: true,
-                color: '#512DA8'
-            }
+                color: '#512DA8',
+                vibrate: [0, 250, 250, 250]
+            },
+            trigger: null
         });
     }
 
@@ -84,16 +163,26 @@ class Reservation extends Component {
         await Reservation.obtainCalendarPermission();
         const startDate = new Date(Date.parse(date));
         const endDate = new Date(Date.parse(date) + (2 * 60 * 60 * 1000)); // 2 hours
-        Calendar.createEventAsync(
-          Calendar.DEFAULT,
-          {
-            title: 'Con Fusion Table Reservation',
-            location: '121, Clear Water Bay Road, Clear Water Bay, Kowloon, Hong Kong',
-            startDate,
-            endDate,
-            timeZone: 'Asia/Hong_Kong',
-          },
-        );
+
+        let calendar;
+        if (Platform.OS === 'ios') {
+            calendar = Calendar.getDefaultCalendarSync();
+        } else {
+            const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
+            calendar = calendars.find((item) => item.allowsModifications && item.isPrimary)
+                || calendars.find((item) => item.allowsModifications)
+                || calendars[0];
+        }
+
+        if (calendar) {
+            await calendar.createEvent({
+                title: 'Con Fusion Table Reservation',
+                location: '121, Clear Water Bay Road, Clear Water Bay, Kowloon, Hong Kong',
+                startDate,
+                endDate,
+                timeZone: 'Asia/Hong_Kong',
+            });
+        }
         Alert.alert('Reservation has been added to your calendar');
     }
 
@@ -102,8 +191,8 @@ class Reservation extends Component {
             'Your Reservations OK?',
             'Number of Guests: ' + this.state.guests + '\n' + 'Smoking : ' + this.state.smoking + '\n' + ' Date and Time : ' + this.state.date,
             [
-                { 
-                    text: 'Cancel', 
+                {
+                    text: 'Cancel',
                     onPress: () => {this.resetForm()},
                     style: ' cancel'
                 },
@@ -117,7 +206,7 @@ class Reservation extends Component {
                 }
             ],
             { cancelable: false }
-        );      
+        );
     }
 
     render() {
@@ -142,33 +231,15 @@ class Reservation extends Component {
                     <Switch
                         style={styles.formItem}
                         value={this.state.smoking}
-                        trackColor='#512DA8'
+                        trackColor={{ true: '#512DA8', false: '#767577' }}
                         onValueChange={(value) => this.setState({smoking: value})}>
                     </Switch>
                 </Animatable.View>
                 <Animatable.View animation="zoomIn" duration={2000} style={styles.formRow}>
                     <Text style={styles.formLabel}>Date and Time</Text>
-                    <DatePicker
-                        style={{flex: 2, marginRight: 20}}
+                    <ReservationDatePicker
                         date={this.state.date}
-                        format=''
-                        mode="datetime"
                         placeholder="select date and Time"
-                        minDate="2017-01-01"
-                        confirmBtnText="Confirm"
-                        cancelBtnText="Cancel"
-                        customStyles={{
-                        dateIcon: {
-                            position: 'absolute',
-                            left: 0,
-                            top: 4,
-                            marginLeft: 0
-                        },
-                        dateInput: {
-                            marginLeft: 36
-                        }
-                        // ... You can check the source to find the other keys. 
-                        }}
                         onDateChange={(date) => {this.setState({date: date})}}
                     />
                 </Animatable.View>
@@ -180,24 +251,6 @@ class Reservation extends Component {
                         accessibilityLabel="Learn more about this purple button"
                         />
                 </Animatable.View>
-                {/* <Modal animationType = {"slide"} transparent = {false}
-                    visible = {this.state.showModal}
-                    onDismiss = {() => this.toggleModal() }
-                    onRequestClose = {() => this.toggleModal() }
-                >
-                    <View style = {styles.modal}>
-                        <Text style = {styles.modalTitle}>Your Reservation</Text>
-                        <Text style = {styles.modalText}>Number of Guests: {this.state.guests}</Text>
-                        <Text style = {styles.modalText}>Smoking?: {this.state.smoking ? 'Yes' : 'No'}</Text>
-                        <Text style = {styles.modalText}>Date and Time: {this.state.date}</Text>
-                        
-                        <Button 
-                            onPress = {() =>{this.toggleModal(); this.resetForm();}}
-                            color="#512DA8"
-                            title="Close" 
-                            />
-                    </View>
-                </Modal> */}
             </ScrollView>
         );
     }
@@ -220,7 +273,16 @@ const styles = StyleSheet.create({
     },
     formItem: {
         flex: 1
-    },modal: {
+    },
+    dateInput: {
+        marginLeft: 0,
+        borderWidth: 1,
+        borderColor: '#ccc',
+        padding: 8,
+        minHeight: 36,
+        justifyContent: 'center'
+    },
+    modal: {
        justifyContent: 'center',
        margin: 20
     },
