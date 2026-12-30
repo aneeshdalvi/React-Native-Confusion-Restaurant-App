@@ -1,10 +1,11 @@
 import React, { Component } from 'react';
-import { Text, View, ScrollView, StyleSheet, Switch, Button, Modal, Alert, Platform, Pressable } from 'react-native';
+import { Text, View, ScrollView, StyleSheet, Switch, Button, Modal, Platform, Pressable } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Animatable from 'react-native-animatable';
 import * as Calendar from 'expo-calendar';
 import * as Notifications from 'expo-notifications';
+import { showAlert } from '../shared/alert';
 
 Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -125,7 +126,7 @@ class Reservation extends Component {
         if (permission.status !== 'granted') {
             permission = await Notifications.requestPermissionsAsync();
             if (permission.status !== 'granted') {
-                Alert.alert('Permission not granted to show notifications');
+                showAlert('Permission not granted to show notifications');
             }
         }
         console.log(permission);
@@ -138,7 +139,7 @@ class Reservation extends Component {
         if (permission.status !== 'granted') {
           permission = await Calendar.requestCalendarPermissions();
           if (permission.status !== 'granted') {
-            Alert.alert('Permission not granted to access the calendar');
+            showAlert('Permission not granted to access the calendar');
           }
         }
         return permission;
@@ -183,11 +184,11 @@ class Reservation extends Component {
                 timeZone: 'Asia/Hong_Kong',
             });
         }
-        Alert.alert('Reservation has been added to your calendar');
+        showAlert('Reservation has been added to your calendar');
     }
 
     handleClick = () => {
-        Alert.alert(
+        showAlert(
             'Your Reservations OK?',
             'Number of Guests: ' + this.state.guests + '\n' + 'Smoking : ' + this.state.smoking + '\n' + ' Date and Time : ' + this.state.date,
             [

@@ -1,9 +1,10 @@
 import React, { Component } from 'react';
-import { FlatList, View, Text, Alert } from 'react-native';
+import { FlatList, View, Text } from 'react-native';
 import { ListItem, Avatar, Button } from '@rneui/themed';
 import { connect } from 'react-redux';
 import { Loading } from './LoadingComponent';
 import { baseUrl } from '../shared/baseUrl';
+import { showAlert } from '../shared/alert';
 import { deleteFavorite } from '../redux/ActionCreators';
 import * as Animatable from 'react-native-animatable';
 
@@ -28,7 +29,7 @@ class Favorites extends Component {
         const renderMenuItem = ({item, index}) => {
 
             const confirmDelete = () => {
-                Alert.alert(
+                showAlert(
                     'Delete Favorite?',
                     'Are you sure you wish to delete the favorite dish ' + item.name + '?',
                     [

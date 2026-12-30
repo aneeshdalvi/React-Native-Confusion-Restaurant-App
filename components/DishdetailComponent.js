@@ -1,8 +1,9 @@
-import React, { Component } from 'react';
+import React, { Component, useRef } from 'react';
 import { Card, Icon, Input, Rating } from '@rneui/themed';
-import { Text, View, ScrollView, FlatList, Modal, StyleSheet, Button, Alert, PanResponder, Share } from 'react-native';
+import { Text, View, ScrollView, FlatList, Modal, StyleSheet, Button, PanResponder, Share } from 'react-native';
 import { connect } from 'react-redux';
 import { baseUrl } from '../shared/baseUrl';
+import { showAlert } from '../shared/alert';
 import { postFavorite, postComment  } from '../redux/ActionCreators';
 import * as Animatable from 'react-native-animatable';
 
@@ -34,8 +35,11 @@ const shareDish = (title, message, url) => {
 function RenderDish(props) {
 
     const dish = props.dish;
+    const viewRef = useRef(null);
 
-    handleViewRef = ref => this.view = ref;
+    const handleViewRef = ref => {
+        viewRef.current = ref;
+    };
 
     const recognizeDrag = ({ moveX, moveY, dx, dy }) => {
         if ( dx < -200 )
@@ -56,12 +60,14 @@ function RenderDish(props) {
             return true;
         },
         onPanResponderGrant: () => {
-            this.view.rubberBand(1000).then(endState => console.log(endState.finished ? 'finished' : 'cancelled'));
+            if (viewRef.current && viewRef.current.rubberBand) {
+                viewRef.current.rubberBand(1000).then(endState => console.log(endState.finished ? 'finished' : 'cancelled'));
+            }
         },
         onPanResponderEnd: (e, gestureState) => {
             console.log("pan responder end", gestureState);
             if (recognizeDrag(gestureState)){
-                Alert.alert(
+                showAlert(
                     'Add Favorite',
                     'Are you sure you wish to add ' + dish.name + ' to favorite?',
                     [
@@ -81,7 +87,7 @@ function RenderDish(props) {
     if (dish != null) {
         return(
             <Animatable.View animation="fadeInDown" duration={2000} delay={1000}
-                ref={this.handleViewRef}
+                ref={handleViewRef}
                 {...panResponder.panHandlers}
             >
                 <Card>
